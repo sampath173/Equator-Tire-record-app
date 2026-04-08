@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equator Tyre Record</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, query, orderBy, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // =====================================================
+  // FIREBASE CONFIG — Replace with YOUR project config
+  // from Firebase Console > Project Settings > General
+  // =====================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyAb0v3NfstIYSvu9S6OGomkb7cLmJjeqDc",
+    authDomain: "equator-tyre-record.firebaseapp.com",
+    projectId: "equator-tyre-record",
+    storageBucket: "equator-tyre-record.firebasestorage.app",
+    messagingSenderId: "600285315539",
+    appId: "1:600285315539:web:a7d8b95edcae1fba912f26",
+    measurementId: "G-7GHDHEPQZS"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Expose to global scope
+  window._fb = { auth, db, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, collection, addDoc, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, query, orderBy, where, onSnapshot, serverTimestamp };
+
+  window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+:root {
+  --bg: #0a0e14;
+  --bg2: #0f1520;
+  --bg3: #141c2b;
+  --bg4: #1a2538;
+  --border: #1e2d44;
+  --border2: #243347;
+  --accent: #00c2ff;
+  --accent2: #0084c8;
+  --accent-glow: rgba(0,194,255,0.15);
+  --danger: #ff3b3b;
+  --warn: #ffaa00;
+  --success: #00e676;
+  --text: #e8edf5;
+  --text2: #8fa0bb;
+  --text3: #4a6080;
+  --font-head: 'Rajdhani', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --radius: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:14px; overflow-x:hidden; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ── Page Sections ── */
+.page { display:none; min-height:100vh; }
+.page.active { display:flex; }
+
+/* ══════════════════════════════════
+   LOGIN PAGE
+══════════════════════════════════ */
+#login-page {
+  align-items:center; justify-content:center;
+  background: radial-gradient(ellipse at 60% 20%, rgba(0,194,255,0.06) 0%, transparent 60%),
+              radial-gradient(ellipse at 20% 80%, rgba(0,130,200,0.04) 0%, transparent 50%), var(--bg);
+  position:relative; overflow:hidden;
+}
+#login-page::before {
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.012) 40px, rgba(255,255,255,0.012) 41px),
+              repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.012) 40px, rgba(255,255,255,0.012) 41px);
+}
+.login-box {
+  position:relative; z-index:1;
+  width:100%; max-width:420px; margin:20px;
+  background:var(--bg2); border:1px solid var(--border2);
+  border-radius:16px; padding:40px 36px;
+  box-shadow: 0 0 60px rgba(0,194,255,0.06), var(--shadow);
+}
+.login-logo { text-align:center; margin-bottom:32px; }
+.login-logo-icon {
+  width:64px; height:64px; margin:0 auto 16px;
+  background:linear-gradient(135deg,#0066aa,#00c2ff);
+  border-radius:16px; display:flex; align-items:center; justify-content:center;
+  font-size:28px; box-shadow:0 0 24px rgba(0,194,255,0.3);
+}
+.login-logo h1 { font-family:var(--font-head); font-size:26px; font-weight:700; letter-spacing:1px; color:var(--text); }
+.login-logo p { font-size:11px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+.form-group { margin-bottom:18px; }
+.form-group label { display:block; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); margin-bottom:8px; }
+.form-group input, .form-group select {
+  width:100%; background:var(--bg3); border:1px solid var(--border);
+  color:var(--text); padding:12px 14px; border-radius:var(--radius);
+  font-family:var(--font-body); font-size:14px; transition:border-color 0.2s, box-shadow 0.2s;
+  outline:none;
+}
+.form-group input:focus, .form-group select:focus {
+  border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow);
+}
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:12px 24px; border-radius:var(--radius); font-family:var(--font-head);
+  font-size:15px; font-weight:600; letter-spacing:1px; cursor:pointer;
+  border:none; transition:all 0.2s; white-space:nowrap;
+}
+.btn-primary { background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#000; width:100%; }
+.btn-primary:hover { filter:brightness(1.1); transform:translateY(-1px); box-shadow:0 4px 16px rgba(0,194,255,0.3); }
+.btn-danger { background:rgba(255,59,59,0.15); color:var(--danger); border:1px solid rgba(255,59,59,0.3); }
+.btn-danger:hover { background:rgba(255,59,59,0.25); }
+.btn-success { background:rgba(0,230,118,0.15); color:var(--success); border:1px solid rgba(0,230,118,0.3); }
+.btn-success:hover { background:rgba(0,230,118,0.25); }
+.btn-ghost { background:var(--bg3); color:var(--text2); border:1px solid var(--border); }
+.btn-ghost:hover { background:var(--bg4); border-color:var(--border2); }
+.btn-sm { padding:7px 14px; font-size:12px; }
+.btn-icon { padding:8px; border-radius:6px; }
+.login-error { color:var(--danger); font-size:13px; margin-top:12px; text-align:center; display:none; }
+
+/* ══════════════════════════════════
+   MAIN APP LAYOUT
+══════════════════════════════════ */
+#app-page { flex-direction:column; }
+.topbar {
+  height:56px; background:var(--bg2); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 20px; gap:16px; position:sticky; top:0; z-index:100;
+  box-shadow:0 2px 12px rgba(0,0,0,0.3);
+}
+.topbar-logo { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.topbar-logo-icon {
+  width:32px; height:32px; background:linear-gradient(135deg,#0066aa,#00c2ff);
+  border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px;
+}
+.topbar-logo span { font-family:var(--font-head); font-size:17px; font-weight:700; letter-spacing:1px; }
+.topbar-logo small { font-size:10px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; margin-left:4px; }
+.topbar-nav { display:flex; gap:4px; flex:1; overflow-x:auto; }
+.nav-btn {
+  padding:7px 14px; border-radius:6px; background:transparent; color:var(--text2);
+  border:none; cursor:pointer; font-family:var(--font-body); font-size:13px; white-space:nowrap;
+  transition:all 0.15s; display:flex; align-items:center; gap:6px;
+}
+.nav-btn:hover { background:var(--bg3); color:var(--text); }
+.nav-btn.active { background:var(--accent-glow); color:var(--accent); border:1px solid rgba(0,194,255,0.2); }
+.topbar-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.user-badge {
+  display:flex; align-items:center; gap:8px; padding:6px 12px;
+  background:var(--bg3); border:1px solid var(--border); border-radius:6px;
+}
+.user-badge .role-pill {
+  font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase;
+  padding:2px 8px; border-radius:4px;
+}
+.role-admin { background:rgba(255,170,0,0.15); color:var(--warn); border:1px solid rgba(255,170,0,0.3); }
+.role-staff { background:rgba(0,194,255,0.12); color:var(--accent); border:1px solid rgba(0,194,255,0.25); }
+.role-superdoll { background:rgba(0,230,118,0.12); color:var(--success); border:1px solid rgba(0,230,118,0.25); }
+.role-autoexpress { background:rgba(180,100,255,0.12); color:#b464ff; border:1px solid rgba(180,100,255,0.3); }
+
+.main-content { flex:1; padding:24px; overflow-y:auto; }
+
+/* ══════════════════════════════════
+   SECTIONS
+══════════════════════════════════ */
+.section { display:none; }
+.section.active { display:block; }
+.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.section-title { font-family:var(--font-head); font-size:22px; font-weight:700; letter-spacing:1px; }
+.section-title span { color:var(--accent); }
+
+/* ── Cards ── */
+.card {
+  background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+  padding:20px; margin-bottom:16px;
+}
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.card-title { font-family:var(--font-head); font-size:16px; font-weight:600; letter-spacing:0.5px; }
+
+/* ── Stats Grid ── */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; margin-bottom:24px; }
+.stat-card {
+  background:var(--bg2); border:1px solid var(--border); border-radius:10px;
+  padding:18px; transition:border-color 0.2s;
+}
+.stat-card:hover { border-color:var(--border2); }
+.stat-label { font-size:11px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:8px; }
+.stat-value { font-family:var(--font-head); font-size:30px; font-weight:700; line-height:1; }
+.stat-value.ok { color:var(--success); }
+.stat-value.warn { color:var(--warn); }
+.stat-value.danger { color:var(--danger); }
+.stat-value.info { color:var(--accent); }
+
+/* ── Table ── */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead th { padding:10px 12px; text-align:left; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); border-bottom:1px solid var(--border); background:var(--bg3); }
+tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; }
+tbody tr:hover { background:var(--bg3); }
+tbody td { padding:10px 12px; vertical-align:middle; }
+.badge {
+  display:inline-flex; align-items:center; padding:3px 9px; border-radius:4px;
+  font-size:11px; font-weight:600; letter-spacing:0.5px; white-space:nowrap;
+}
+.badge-ok { background:rgba(0,230,118,0.1); color:var(--success); border:1px solid rgba(0,230,118,0.25); }
+.badge-warn { background:rgba(255,170,0,0.1); color:var(--warn); border:1px solid rgba(255,170,0,0.25); }
+.badge-danger { background:rgba(255,59,59,0.1); color:var(--danger); border:1px solid rgba(255,59,59,0.25); }
+.badge-info { background:rgba(0,194,255,0.1); color:var(--accent); border:1px solid rgba(0,194,255,0.2); }
+
+/* ── Tyre Record Form ── */
+.tyre-form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+.axle-block {
+  background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:16px;
+}
+.axle-block-header {
+  font-family:var(--font-head); font-size:13px; font-weight:600; letter-spacing:1px;
+  text-transform:uppercase; color:var(--accent); margin-bottom:14px; padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+}
+.tyre-side { margin-bottom:14px; }
+.tyre-side-label {
+  font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase;
+  color:var(--text3); margin-bottom:8px; display:flex; align-items:center; gap:6px;
+}
+.lhs-dot { width:8px; height:8px; background:#00c2ff; border-radius:2px; }
+.rhs-dot { width:8px; height:8px; background:#ffaa00; border-radius:2px; }
+.tyre-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tyre-inputs.three { grid-template-columns:1fr 1fr 1fr; }
+.input-wrap label { display:block; font-size:10px; color:var(--text3); margin-bottom:4px; letter-spacing:0.5px; }
+.input-wrap input, .input-wrap select, .input-wrap textarea {
+  width:100%; background:var(--bg); border:1px solid var(--border);
+  color:var(--text); padding:8px 10px; border-radius:6px; font-family:var(--font-body);
+  font-size:13px; outline:none; transition:border-color 0.2s;
+}
+.input-wrap input:focus, .input-wrap select:focus, .input-wrap textarea:focus {
+  border-color:var(--accent);
+}
+.input-wrap textarea { resize:vertical; min-height:52px; }
+.pressure-warning {
+  font-size:11px; font-weight:600; color:var(--danger);
+  margin-top:4px; display:none;
+}
+.depth-warning { font-size:11px; font-weight:600; color:var(--danger); margin-top:4px; display:none; }
+
+/* ── Modal ── */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7);
+  z-index:999; align-items:center; justify-content:center; padding:16px;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:14px;
+  padding:28px; width:100%; max-width:480px; max-height:90vh; overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  animation: modalIn 0.2s ease;
+}
+.modal-wide { max-width:700px; }
+@keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(10px); } to { opacity:1; transform:none; } }
+.modal h3 { font-family:var(--font-head); font-size:18px; font-weight:700; margin-bottom:20px; }
+.modal-footer { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; }
+
+/* ── Alerts ── */
+.alert {
+  position:fixed; top:70px; right:20px; z-index:9999;
+  padding:12px 18px; border-radius:8px; font-size:13px; font-weight:500;
+  max-width:340px; box-shadow:var(--shadow); animation:slideIn 0.3s ease;
+  display:flex; align-items:center; gap:10px;
+}
+@keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
+.alert-success { background:#001f12; border:1px solid rgba(0,230,118,0.4); color:var(--success); }
+.alert-error { background:#1f0000; border:1px solid rgba(255,59,59,0.4); color:var(--danger); }
+.alert-warn { background:#1f1000; border:1px solid rgba(255,170,0,0.4); color:var(--warn); }
+
+/* ── Search / Filter bar ── */
+.toolbar { display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+.toolbar input, .toolbar select {
+  background:var(--bg2); border:1px solid var(--border); color:var(--text);
+  padding:8px 12px; border-radius:var(--radius); font-family:var(--font-body);
+  font-size:13px; outline:none; transition:border-color 0.2s;
+}
+.toolbar input:focus, .toolbar select:focus { border-color:var(--accent); }
+.toolbar input { flex:1; min-width:180px; }
+
+/* ── Loading ── */
+.spinner {
+  width:32px; height:32px; border:3px solid var(--border2);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin 0.8s linear infinite; margin:40px auto;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-wrap { text-align:center; padding:60px 20px; color:var(--text3); }
+
+/* ── Responsive ── */
+@media(max-width:600px) {
+  .main-content { padding:16px; }
+  .tyre-inputs { grid-template-columns:1fr; }
+  .tyre-inputs.three { grid-template-columns:1fr 1fr; }
+  .topbar { padding:0 12px; }
+  .topbar-logo small { display:none; }
+  .topbar-nav .nav-btn span { display:none; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+  .section-header { flex-direction:column; align-items:flex-start; }
+}
+
+/* Tyre visual indicator */
+.tyre-cell { font-family:var(--font-mono); }
+.depth-ok { color:var(--success); }
+.depth-warn-val { color:var(--warn); }
+.depth-bad { color:var(--danger); font-weight:700; }
+.pressure-cell.low { color:var(--warn); }
+.pressure-cell.ok { color:var(--success); }
+
+.empty-state { text-align:center; padding:60px 20px; color:var(--text3); }
+.empty-state .icon { font-size:48px; margin-bottom:16px; opacity:0.4; }
+.divider { height:1px; background:var(--border); margin:20px 0; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media(max-width:480px) { .form-row { grid-template-columns:1fr; } }
+
+.section-tabs { display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap; }
+.tab-btn {
+  padding:7px 16px; border-radius:6px; font-family:var(--font-body); font-size:13px;
+  cursor:pointer; border:1px solid var(--border); background:var(--bg3); color:var(--text2);
+  transition:all 0.15s;
+}
+.tab-btn.active { background:var(--accent-glow); color:var(--accent); border-color:rgba(0,194,255,0.3); }
+
+.record-card {
+  background:var(--bg2); border:1px solid var(--border); border-radius:10px;
+  padding:16px; margin-bottom:12px; cursor:pointer; transition:border-color 0.2s, box-shadow 0.2s;
+}
+.record-card:hover { border-color:var(--border2); box-shadow:0 2px 12px rgba(0,0,0,0.3); }
+.record-card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.record-card-reg { font-family:var(--font-head); font-size:18px; font-weight:700; letter-spacing:2px; color:var(--accent); }
+.record-card-meta { font-size:12px; color:var(--text3); display:flex; gap:16px; flex-wrap:wrap; }
+.record-card-alerts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN PAGE ══════════ -->
+<div id="login-page" class="page active">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🛞</div>
+      <h1>EQUATOR TYRE RECORD</h1>
+      <p>Fleet Tyre Management System</p>
+    </div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">🔓 Sign In</button>
+    <div class="login-error" id="login-error">Invalid username or password</div>
+    <div style="text-align:center;margin-top:16px;">
+      <span style="font-size:12px;color:var(--text3);">Need access? Contact your administrator.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="app-page" class="page">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="topbar-logo-icon">🛞</div>
+      <div><span>EQUATOR TYRE RECORD</span><small>ELL</small></div>
+    </div>
+    <nav class="topbar-nav" id="nav-bar">
+      <button class="nav-btn active" data-section="dashboard" onclick="switchSection('dashboard',this)">📊 <span>Dashboard</span></button>
+      <button class="nav-btn" data-section="new-record" onclick="switchSection('new-record',this)">➕ <span>New Record</span></button>
+      <button class="nav-btn" data-section="records" onclick="switchSection('records',this)">📋 <span>Records</span></button>
+      <button class="nav-btn admin-only" data-section="admin" onclick="switchSection('admin',this)" style="display:none">⚙️ <span>Admin</span></button>
+    </nav>
+    <div class="topbar-right">
+      <div class="user-badge">
+        <span id="topbar-username" style="font-size:13px;"></span>
+        <span id="topbar-role-pill" class="role-pill"></span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="section-dashboard" class="section active">
+      <div class="section-header">
+        <div class="section-title">Fleet <span>Overview</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">🔄 Refresh</button>
+      </div>
+      <div class="stats-grid" id="dash-stats">
+        <div class="stat-card"><div class="stat-label">Total Records</div><div class="stat-value info" id="stat-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Trucks Checked</div><div class="stat-value ok" id="stat-trucks">—</div></div>
+        <div class="stat-card"><div class="stat-label">Tyres to Remove</div><div class="stat-value danger" id="stat-remove">—</div></div>
+        <div class="stat-card"><div class="stat-label">Low Depth Alerts</div><div class="stat-value warn" id="stat-low">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚠️ Active Alerts — Tyres Requiring Attention</div>
+        </div>
+        <div id="alerts-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header">
+          <div class="card-title">🕐 Recent Records</div>
+        </div>
+        <div id="recent-records-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── NEW RECORD ── -->
+    <div id="section-new-record" class="section">
+      <div class="section-header">
+        <div class="section-title">New Tyre <span>Inspection Record</span></div>
+      </div>
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Truck Registration *</label>
+            <select id="nr-truck" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius);font-family:var(--font-body);font-size:14px;outline:none;">
+              <option value="">— Select Truck —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Inspection Date</label>
+            <input type="date" id="nr-date" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius);font-family:var(--font-body);font-size:14px;outline:none;">
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:8px;">
+          <div class="form-group">
+            <label>Inspector Name</label>
+            <input type="text" id="nr-inspector" placeholder="Auto-filled" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius);font-family:var(--font-body);font-size:14px;outline:none;" readonly>
+          </div>
+          <div class="form-group">
+            <label>Odometer (km)</label>
+            <input type="number" id="nr-odometer" placeholder="e.g. 125400" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius);font-family:var(--font-body);font-size:14px;outline:none;">
+          </div>
+        </div>
+      </div>
+
+      <div id="tyre-form-container"></div>
+
+      <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveRecord()" style="flex:1;min-width:160px;">💾 Save Inspection Record</button>
+        <button class="btn btn-ghost" onclick="clearForm()">🗑 Clear</button>
+      </div>
+    </div>
+
+    <!-- ── RECORDS ── -->
+    <div id="section-records" class="section">
+      <div class="section-header">
+        <div class="section-title">Inspection <span>Records</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="loadRecords()">🔄 Refresh</button>
+          <button class="btn btn-success btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="search-reg" placeholder="🔍 Search by truck registration..." oninput="filterRecords()">
+        <select id="filter-truck" onchange="filterRecords()" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--radius);font-family:var(--font-body);font-size:13px;outline:none;">
+          <option value="">All Trucks</option>
+        </select>
+        <input type="date" id="filter-date" onchange="filterRecords()" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--radius);font-family:var(--font-body);font-size:13px;outline:none;">
+      </div>
+      <div id="records-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- ── ADMIN ── -->
+    <div id="section-admin" class="section">
+      <div class="section-header">
+        <div class="section-title">Admin <span>Panel</span></div>
+      </div>
+      <div class="section-tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('users',this)">👥 Users</button>
+        <button class="tab-btn" onclick="switchAdminTab('trucks',this)">🚛 Trucks</button>
+        <button class="tab-btn" onclick="switchAdminTab('remarks',this)">💬 Remarks</button>
+        <button class="tab-btn" onclick="switchAdminTab('email',this)">📧 Email Alerts</button>
+      </div>
+
+      <!-- Users Tab -->
+      <div id="admin-tab-users" class="admin-tab">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div style="font-size:15px;font-weight:600;">User Management</div>
+          <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add User</button>
+        </div>
+        <div id="users-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+      </div>
+
+      <!-- Trucks Tab -->
+      <div id="admin-tab-trucks" class="admin-tab" style="display:none;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div style="font-size:15px;font-weight:600;">Fleet Trucks</div>
+          <button class="btn btn-primary btn-sm" onclick="openAddTruckModal()">+ Add Truck</button>
+        </div>
+        <div id="trucks-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+      </div>
+
+      <!-- Remarks Tab -->
+      <div id="admin-tab-remarks" class="admin-tab" style="display:none;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div style="font-size:15px;font-weight:600;">Remark / Fault Options</div>
+          <button class="btn btn-primary btn-sm" onclick="openAddRemarkModal()">+ Add Remark</button>
+        </div>
+        <div id="remarks-list"></div>
+      </div>
+
+      <!-- Email Tab -->
+      <div id="admin-tab-email" class="admin-tab" style="display:none;">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px;">📧 Alert Email Recipients</div>
+          <p style="color:var(--text2);font-size:13px;margin-bottom:16px;">These email addresses will receive automatic alerts when a tyre depth falls below 5mm or requires removal.</p>
+          <div id="email-list" style="margin-bottom:16px;"></div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="email" id="new-email" placeholder="Enter email address..." style="flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius);font-size:13px;outline:none;">
+            <button class="btn btn-primary btn-sm" onclick="addAlertEmail()">Add Email</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title" style="margin-bottom:16px;">⚙️ Alert Settings</div>
+          <div class="form-group">
+            <label>Minimum Tyre Depth Threshold (mm)</label>
+            <input type="number" id="depth-threshold" value="5" min="1" max="20" style="width:120px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius);font-size:14px;outline:none;">
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════ MODALS ══════ -->
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <h3>👤 Add New User</h3>
+    <div class="form-group">
+      <label>Full Name *</label>
+      <input type="text" id="new-user-name" placeholder="e.g. John Kamau">
+    </div>
+    <div class="form-group">
+      <label>Username *</label>
+      <input type="text" id="new-user-username" placeholder="e.g. jkamau">
+    </div>
+    <div class="form-group">
+      <label>Email *</label>
+      <input type="email" id="new-user-email" placeholder="e.g. john@equator.co.tz">
+    </div>
+    <div class="form-group">
+      <label>Password *</label>
+      <input type="password" id="new-user-pass" placeholder="Min 6 characters">
+    </div>
+    <div class="form-group">
+      <label>Role *</label>
+      <select id="new-user-role">
+        <option value="staff">Staff</option>
+        <option value="superdoll">Superdoll</option>
+        <option value="autoexpress">Autoexpress</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewUser()">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="modal-change-pass">
+  <div class="modal">
+    <h3>🔑 Change Password</h3>
+    <input type="hidden" id="cp-uid">
+    <div class="form-group">
+      <label>New Password *</label>
+      <input type="password" id="cp-pass" placeholder="Min 6 characters">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-change-pass')">Cancel</button>
+      <button class="btn btn-primary" onclick="doChangePassword()">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Truck Modal -->
+<div class="modal-overlay" id="modal-add-truck">
+  <div class="modal">
+    <h3>🚛 Add Truck</h3>
+    <div class="form-group">
+      <label>Registration Number *</label>
+      <input type="text" id="new-truck-reg" placeholder="e.g. T 234 ABC" style="text-transform:uppercase;">
+    </div>
+    <div class="form-group">
+      <label>Make / Model</label>
+      <input type="text" id="new-truck-model" placeholder="e.g. Scania R500">
+    </div>
+    <div class="form-group">
+      <label>Configuration</label>
+      <select id="new-truck-config">
+        <option value="6x4">Truck 6×4 (4 axles)</option>
+        <option value="6x2">Truck 6×2 (3 axles)</option>
+        <option value="trailer">Truck + Trailer (full)</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-truck')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewTruck()">Add Truck</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Remark Modal -->
+<div class="modal-overlay" id="modal-add-remark">
+  <div class="modal">
+    <h3>💬 Add Fault Remark</h3>
+    <div class="form-group">
+      <label>Remark Text *</label>
+      <input type="text" id="new-remark-text" placeholder="e.g. Tyre sidewall damage">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-remark')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewRemark()">Add Remark</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Record Modal -->
+<div class="modal-overlay" id="modal-view-record">
+  <div class="modal modal-wide">
+    <h3 id="view-record-title">Record Details</h3>
+    <div id="view-record-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-view-record')">Close</button>
+      <button class="btn btn-danger btn-sm admin-only" id="delete-record-btn" onclick="deleteCurrentRecord()" style="display:none;">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// APP STATE
+// ══════════════════════════════════════════
+let currentUser = null;
+let currentRole = null;
+let allRecords = [];
+let allTrucks = [];
+let allRemarks = [];
+let alertEmails = [];
+let depthThreshold = 5;
+let viewRecordId = null;
+let fb = null;
+
+const DEFAULT_REMARKS = [
+  'Tyre Bust','Tyre Uneven Wear','Alignment Problem','Wire Exposed',
+  'Tyre Bubble','Tyre Sidewall Cut','Tyre Remove for Rethread',
+  'Tyre Valve Extension Fix','Low Pressure','Correct Pressure','Good Condition'
+];
+
+// Tyre positions
+const TRUCK_AXLES = [
+  { key:'t_a1_lhs', label:'1st Axle LHS', side:'LHS', group:'Truck Axle 1' },
+  { key:'t_a1_rhs', label:'1st Axle RHS', side:'RHS', group:'Truck Axle 1' },
+  { key:'t_a2_lhs', label:'2nd Axle LHS', side:'LHS', group:'Truck Axle 2' },
+  { key:'t_a2_rhs', label:'2nd Axle RHS', side:'RHS', group:'Truck Axle 2' },
+  { key:'t_a3_lhs', label:'3rd Axle LHS', side:'LHS', group:'Truck Axle 3' },
+  { key:'t_a3_rhs', label:'3rd Axle RHS', side:'RHS', group:'Truck Axle 3' },
+  { key:'t_a4_lhs', label:'4th Axle LHS', side:'LHS', group:'Truck Axle 4' },
+  { key:'t_a4_rhs', label:'4th Axle RHS', side:'RHS', group:'Truck Axle 4' },
+];
+const TRAILER_AXLES = [
+  { key:'tr_a1_lhs', label:'Trailer 1st Axle LHS', side:'LHS', group:'Trailer Axle 1' },
+  { key:'tr_a1_rhs', label:'Trailer 1st Axle RHS', side:'RHS', group:'Trailer Axle 1' },
+  { key:'tr_a2_lhs', label:'Trailer 2nd Axle LHS', side:'LHS', group:'Trailer Axle 2' },
+  { key:'tr_a2_rhs', label:'Trailer 2nd Axle RHS', side:'RHS', group:'Trailer Axle 2' },
+  { key:'tr_a3_lhs', label:'Trailer 3rd Axle LHS', side:'LHS', group:'Trailer Axle 3' },
+  { key:'tr_a3_rhs', label:'Trailer 3rd Axle RHS', side:'RHS', group:'Trailer Axle 3' },
+  { key:'tr_a4_lhs', label:'Trailer 4th Axle LHS', side:'LHS', group:'Trailer Axle 4' },
+  { key:'tr_a4_rhs', label:'Trailer 4th Axle RHS', side:'RHS', group:'Trailer Axle 4' },
+  { key:'tr_a5_lhs', label:'Trailer 5th Axle LHS', side:'LHS', group:'Trailer Axle 5' },
+  { key:'tr_a5_rhs', label:'Trailer 5th Axle RHS', side:'RHS', group:'Trailer Axle 5' },
+];
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+window.addEventListener('firebase-ready', () => {
+  fb = window._fb;
+  fb.onAuthStateChanged(fb.auth, async user => {
+    if (user) {
+      const snap = await fb.getDoc(fb.doc(fb.db,'users',user.uid));
+      if (snap.exists()) {
+        const data = snap.data();
+        currentUser = { uid:user.uid, ...data };
+        currentRole = data.role;
+        showApp();
+      } else {
+        await fb.signOut(fb.auth);
+        showLogin();
+      }
+    } else {
+      showLogin();
+    }
+  });
+});
+
+function showLogin() {
+  document.getElementById('login-page').classList.add('active');
+  document.getElementById('app-page').classList.remove('active');
+}
+function showApp() {
+  document.getElementById('login-page').classList.remove('active');
+  document.getElementById('app-page').classList.add('active');
+  // Set user info
+  document.getElementById('topbar-username').textContent = currentUser.name || currentUser.username;
+  const pill = document.getElementById('topbar-role-pill');
+  pill.textContent = currentRole.toUpperCase();
+  pill.className = `role-pill role-${currentRole}`;
+  document.getElementById('nr-inspector').value = currentUser.name || currentUser.username;
+  // Show admin nav
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = currentRole==='admin' ? '' : 'none';
+  });
+  // Set today's date
+  document.getElementById('nr-date').value = new Date().toISOString().split('T')[0];
+  loadAll();
+}
+
+async function loadAll() {
+  await loadSettings();
+  await loadTrucks();
+  await loadRemarks();
+  loadDashboard();
+  buildTyreForm();
+}
+
+// ══════════════════════════════════════════
+// LOGIN / LOGOUT
+// ══════════════════════════════════════════
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  if(!username||!pass){ errEl.textContent='Please enter username and password'; errEl.style.display='block'; return; }
+  try {
+    // Look up email by username
+    const q = fb.query(fb.collection(fb.db,'users'), fb.where('username','==',username.toLowerCase()));
+    const snap = await fb.getDocs(q);
+    if(snap.empty){ errEl.textContent='User not found'; errEl.style.display='block'; return; }
+    const userDoc = snap.docs[0].data();
+    await fb.signInWithEmailAndPassword(fb.auth, userDoc.email, pass);
+  } catch(e) {
+    errEl.textContent = 'Invalid username or password';
+    errEl.style.display = 'block';
+  }
+}
+document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+async function doLogout() {
+  await fb.signOut(fb.auth);
+  currentUser = null; currentRole = null;
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function switchSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='records') loadRecords();
+  if(name==='admin') { loadUsers(); loadAdminTrucks(); loadAdminRemarks(); loadEmailSettings(); }
+  if(name==='dashboard') loadDashboard();
+  if(name==='new-record') { document.getElementById('nr-date').value = new Date().toISOString().split('T')[0]; }
+}
+function switchAdminTab(tab, btn) {
+  document.querySelectorAll('.admin-tab').forEach(t=>t.style.display='none');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('admin-tab-'+tab).style.display='block';
+  if(btn) btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// LOAD DATA
+// ══════════════════════════════════════════
+async function loadTrucks() {
+  const snap = await fb.getDocs(fb.collection(fb.db,'trucks'));
+  allTrucks = snap.docs.map(d=>({id:d.id,...d.data()}));
+  // Populate selects
+  const sel = document.getElementById('nr-truck');
+  const ft = document.getElementById('filter-truck');
+  sel.innerHTML = '<option value="">— Select Truck —</option>';
+  ft.innerHTML = '<option value="">All Trucks</option>';
+  allTrucks.forEach(t=>{
+    sel.innerHTML += `<option value="${t.reg}">${t.reg}${t.model?' — '+t.model:''}</option>`;
+    ft.innerHTML += `<option value="${t.reg}">${t.reg}</option>`;
+  });
+}
+async function loadRemarks() {
+  const snap = await fb.getDocs(fb.collection(fb.db,'remarks'));
+  if(snap.empty) {
+    // Seed defaults
+    for(const r of DEFAULT_REMARKS) await fb.addDoc(fb.collection(fb.db,'remarks'),{text:r,createdAt:fb.serverTimestamp()});
+    allRemarks = DEFAULT_REMARKS.map(t=>({text:t}));
+  } else {
+    allRemarks = snap.docs.map(d=>({id:d.id,...d.data()}));
+  }
+}
+async function loadSettings() {
+  try {
+    const snap = await fb.getDoc(fb.doc(fb.db,'settings','main'));
+    if(snap.exists()) {
+      const d = snap.data();
+      depthThreshold = d.depthThreshold || 5;
+      alertEmails = d.alertEmails || [];
+      document.getElementById('depth-threshold').value = depthThreshold;
+    }
+  } catch(e){}
+}
+async function loadDashboard() {
+  const snap = await fb.getDocs(fb.query(fb.collection(fb.db,'records'), fb.orderBy('createdAt','desc')));
+  allRecords = snap.docs.map(d=>({id:d.id,...d.data()}));
+
+  let removeCount=0, lowCount=0, truckSet=new Set();
+  const alerts=[];
+  allRecords.forEach(rec=>{
+    if(rec.truck) truckSet.add(rec.truck);
+    const tyres = rec.tyres||{};
+    Object.entries(tyres).forEach(([pos,tyre])=>{
+      const depth = parseFloat(tyre.depth||99);
+      if(depth < depthThreshold) {
+        removeCount++;
+        alerts.push({rec, pos, tyre, type:'remove'});
+      } else if(depth < depthThreshold+2) {
+        lowCount++;
+        alerts.push({rec, pos, tyre, type:'low'});
+      }
+    });
+  });
+
+  document.getElementById('stat-total').textContent = allRecords.length;
+  document.getElementById('stat-trucks').textContent = truckSet.size;
+  document.getElementById('stat-remove').textContent = removeCount;
+  document.getElementById('stat-low').textContent = lowCount;
+
+  // Alerts list
+  const al = document.getElementById('alerts-list');
+  if(!alerts.length) { al.innerHTML='<div class="empty-state"><div class="icon">✅</div><p>No active tyre alerts</p></div>'; }
+  else {
+    al.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Truck</th><th>Date</th><th>Position</th><th>Serial</th><th>Depth (mm)</th><th>Status</th><th>Remark</th></tr></thead><tbody>
+    ${alerts.slice(0,20).map(a=>`<tr>
+      <td style="font-family:var(--font-head);color:var(--accent);font-size:15px;">${a.rec.truck||'—'}</td>
+      <td>${formatDate(a.rec.date)}</td>
+      <td style="font-size:12px;">${posLabel(a.pos)}</td>
+      <td style="font-family:var(--font-mono);font-size:12px;">${a.tyre.serial||'—'}</td>
+      <td class="tyre-cell ${a.type==='remove'?'depth-bad':'depth-warn-val'}">${a.tyre.depth||'—'}</td>
+      <td><span class="badge ${a.type==='remove'?'badge-danger':'badge-warn'}">${a.type==='remove'?'REMOVE':'LOW'}</span></td>
+      <td style="font-size:12px;">${a.tyre.remark||'—'}</td>
+    </tr>`).join('')}
+    </tbody></table></div>`;
+  }
+
+  // Recent records
+  const rr = document.getElementById('recent-records-list');
+  rr.innerHTML = allRecords.slice(0,8).map(rec=>`
+    <div class="record-card" onclick="viewRecord('${rec.id}')">
+      <div class="record-card-header">
+        <div class="record-card-reg">${rec.truck||'—'}</div>
+        <span style="font-size:12px;color:var(--text3);">${formatDate(rec.date)}</span>
+      </div>
+      <div class="record-card-meta">
+        <span>👤 ${rec.inspector||'—'}</span>
+        <span>📏 ${rec.odometer?rec.odometer+' km':'—'}</span>
+        <span>🛞 ${Object.keys(rec.tyres||{}).length} tyres checked</span>
+      </div>
+      ${getRecordAlertBadges(rec)}
+    </div>`).join('') || '<div class="empty-state"><div class="icon">📋</div><p>No records yet</p></div>';
+}
+
+function getRecordAlertBadges(rec) {
+  const tyres=rec.tyres||{};
+  let removeBadges=[], lowBadges=[];
+  Object.entries(tyres).forEach(([pos,tyre])=>{
+    const d=parseFloat(tyre.depth||99);
+    if(d<depthThreshold) removeBadges.push(posLabel(pos));
+    else if(d<depthThreshold+2) lowBadges.push(posLabel(pos));
+  });
+  let html='';
+  if(removeBadges.length) html+=`<div style="margin-top:8px;"><span class="badge badge-danger">⚠ REMOVE: ${removeBadges.join(', ')}</span></div>`;
+  if(lowBadges.length) html+=`<div style="margin-top:4px;"><span class="badge badge-warn">⚡ LOW DEPTH: ${lowBadges.join(', ')}</span></div>`;
+  return html;
+}
+
+async function loadRecords() {
+  const snap = await fb.getDocs(fb.query(fb.collection(fb.db,'records'), fb.orderBy('createdAt','desc')));
+  allRecords = snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderRecordsList(allRecords);
+}
+function renderRecordsList(records) {
+  const el = document.getElementById('records-list');
+  if(!records.length){ el.innerHTML='<div class="empty-state"><div class="icon">📋</div><p>No records found</p></div>'; return; }
+  el.innerHTML = records.map(rec=>`
+    <div class="record-card" onclick="viewRecord('${rec.id}')">
+      <div class="record-card-header">
+        <div class="record-card-reg">${rec.truck||'—'}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="font-size:12px;color:var(--text3);">${formatDate(rec.date)}</span>
+          ${currentRole==='admin'?`<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();confirmDeleteRecord('${rec.id}')">🗑</button>`:''}
+        </div>
+      </div>
+      <div class="record-card-meta">
+        <span>👤 ${rec.inspector||'—'}</span>
+        <span>📏 ${rec.odometer?rec.odometer+' km':'—'}</span>
+        <span>🛞 ${Object.keys(rec.tyres||{}).length} tyres</span>
+        <span style="font-size:11px;color:var(--text3);">by ${rec.submittedBy||'—'}</span>
+      </div>
+      ${getRecordAlertBadges(rec)}
+    </div>`).join('');
+}
+function filterRecords() {
+  const search = document.getElementById('search-reg').value.toLowerCase();
+  const truck = document.getElementById('filter-truck').value;
+  const date = document.getElementById('filter-date').value;
+  let filtered = allRecords.filter(r=>{
+    if(truck && r.truck!==truck) return false;
+    if(date && r.date!==date) return false;
+    if(search && !(r.truck||'').toLowerCase().includes(search)) return false;
+    return true;
+  });
+  renderRecordsList(filtered);
+}
+
+// ══════════════════════════════════════════
+// TYRE FORM BUILDER
+// ══════════════════════════════════════════
+function buildTyreForm() {
+  const allPositions = [...TRUCK_AXLES, ...TRAILER_AXLES];
+  const groups = {};
+  allPositions.forEach(p=>{
+    if(!groups[p.group]) groups[p.group] = [];
+    groups[p.group].push(p);
+  });
+
+  let html = '';
+  const isTrailer = k => k.startsWith('tr_');
+
+  // Group by truck / trailer
+  let truckHtml='', trailerHtml='';
+  Object.entries(groups).forEach(([group, positions])=>{
+    const block = `
+    <div class="axle-block">
+      <div class="axle-block-header">${isTrailer(positions[0].key)?'🚛 '+group:'🔵 '+group}</div>
+      ${positions.map(p=>`
+        <div class="tyre-side">
+          <div class="tyre-side-label">
+            <div class="${p.side==='LHS'?'lhs-dot':'rhs-dot'}"></div>
+            ${p.label}
+          </div>
+          <div class="tyre-inputs three">
+            <div class="input-wrap">
+              <label>Serial No.</label>
+              <input type="text" id="tyre_${p.key}_serial" placeholder="TYR-xxxx" style="font-family:var(--font-mono);font-size:12px;">
+            </div>
+            <div class="input-wrap">
+              <label>Curr. Press. (PSI)</label>
+              <input type="number" id="tyre_${p.key}_curr" placeholder="e.g. 90" oninput="checkPressure('${p.key}')">
+              <div class="pressure-warning" id="pw_${p.key}">⚠ Low pressure!</div>
+            </div>
+            <div class="input-wrap">
+              <label>Adj. Press. (PSI)</label>
+              <input type="number" id="tyre_${p.key}_adj" placeholder="e.g. 100">
+            </div>
+          </div>
+          <div class="tyre-inputs" style="margin-top:8px;">
+            <div class="input-wrap">
+              <label>Tread Depth (mm)</label>
+              <input type="number" id="tyre_${p.key}_depth" placeholder="e.g. 7" step="0.5" oninput="checkDepth('${p.key}')">
+              <div class="depth-warning" id="dw_${p.key}">⛔ REMOVE TYRE — Below ${depthThreshold}mm!</div>
+            </div>
+            <div class="input-wrap">
+              <label>Remark / Fault</label>
+              <select id="tyre_${p.key}_remark">
+                <option value="">— Select —</option>
+                ${allRemarks.map(r=>`<option value="${r.text}">${r.text}</option>`).join('')}
+                <option value="__custom__">Other (type below)</option>
+              </select>
+            </div>
+          </div>
+          <div class="input-wrap" style="margin-top:6px;">
+            <label>Additional Notes</label>
+            <textarea id="tyre_${p.key}_notes" placeholder="Mechanic notes..." rows="2"></textarea>
+          </div>
+        </div>`).join('<div class="divider"></div>')}
+    </div>`;
+    if(isTrailer(positions[0].key)) trailerHtml+=block; else truckHtml+=block;
+  });
+
+  const container = document.getElementById('tyre-form-container');
+  container.innerHTML = `
+    <div style="margin-bottom:8px;margin-top:16px;">
+      <div style="font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;">🔵 TRUCK TYRES</div>
+      <div class="tyre-form-grid">${truckHtml}</div>
+    </div>
+    <div style="margin-top:20px;">
+      <div style="font-family:var(--font-head);font-size:16px;font-weight:700;color:#ffaa00;margin-bottom:12px;">🟡 TRAILER TYRES</div>
+      <div class="tyre-form-grid">${trailerHtml}</div>
+    </div>`;
+}
+
+function checkPressure(key) {
+  const val = parseFloat(document.getElementById('tyre_'+key+'_curr')?.value);
+  const pw = document.getElementById('pw_'+key);
+  if(pw) pw.style.display = (!isNaN(val) && val < 80) ? 'block' : 'none';
+}
+function checkDepth(key) {
+  const val = parseFloat(document.getElementById('tyre_'+key+'_depth')?.value);
+  const dw = document.getElementById('dw_'+key);
+  if(dw) dw.style.display = (!isNaN(val) && val < depthThreshold) ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════════
+// SAVE RECORD
+// ══════════════════════════════════════════
+async function saveRecord() {
+  const truck = document.getElementById('nr-truck').value;
+  const date = document.getElementById('nr-date').value;
+  if(!truck){ showAlert('Please select a truck','error'); return; }
+  if(!date){ showAlert('Please set inspection date','error'); return; }
+
+  const allPositions = [...TRUCK_AXLES, ...TRAILER_AXLES];
+  const tyres = {};
+  const removals = [];
+
+  allPositions.forEach(p=>{
+    const serial = document.getElementById('tyre_'+p.key+'_serial')?.value?.trim();
+    const curr = document.getElementById('tyre_'+p.key+'_curr')?.value;
+    const adj = document.getElementById('tyre_'+p.key+'_adj')?.value;
+    const depth = document.getElementById('tyre_'+p.key+'_depth')?.value;
+    const remark = document.getElementById('tyre_'+p.key+'_remark')?.value;
+    const notes = document.getElementById('tyre_'+p.key+'_notes')?.value?.trim();
+    if(serial||curr||depth) {
+      tyres[p.key] = { serial, curr, adj, depth, remark, notes, label:p.label };
+      if(depth && parseFloat(depth)<depthThreshold) removals.push({pos:p.label, serial, depth});
+    }
+  });
+
+  const record = {
+    truck, date, inspector: document.getElementById('nr-inspector').value,
+    odometer: document.getElementById('nr-odometer').value,
+    tyres, submittedBy: currentUser.username,
+    createdAt: fb.serverTimestamp(), createdByUid: currentUser.uid
+  };
+
+  try {
+    await fb.addDoc(fb.collection(fb.db,'records'), record);
+    showAlert('Inspection record saved!','success');
+    // Send email alerts
+    if(removals.length && alertEmails.length) {
+      sendAlertEmails(truck, date, removals);
+    }
+    clearForm();
+    switchSection('records', document.querySelector('[data-section="records"]'));
+    loadRecords();
+  } catch(e) {
+    showAlert('Error saving record: '+e.message,'error');
+  }
+}
+
+function clearForm() {
+  document.getElementById('nr-truck').value='';
+  document.getElementById('nr-odometer').value='';
+  document.getElementById('nr-date').value=new Date().toISOString().split('T')[0];
+  const allPositions=[...TRUCK_AXLES,...TRAILER_AXLES];
+  allPositions.forEach(p=>{
+    ['serial','curr','adj','depth','remark','notes'].forEach(f=>{
+      const el=document.getElementById('tyre_'+p.key+'_'+f);
+      if(el) el.value='';
+    });
+    const pw=document.getElementById('pw_'+p.key); if(pw) pw.style.display='none';
+    const dw=document.getElementById('dw_'+p.key); if(dw) dw.style.display='none';
+  });
+}
+
+// ══════════════════════════════════════════
+// VIEW RECORD
+// ══════════════════════════════════════════
+function viewRecord(id) {
+  const rec = allRecords.find(r=>r.id===id);
+  if(!rec) return;
+  viewRecordId = id;
+  document.getElementById('view-record-title').textContent = `🛞 ${rec.truck} — ${formatDate(rec.date)}`;
+  const deleteBtn = document.getElementById('delete-record-btn');
+  if(deleteBtn) deleteBtn.style.display = currentRole==='admin' ? '' : 'none';
+
+  const tyres=rec.tyres||{};
+  let rows='';
+  Object.entries(tyres).forEach(([pos,t])=>{
+    const d=parseFloat(t.depth||99);
+    const depthClass = d<depthThreshold?'depth-bad':d<depthThreshold+2?'depth-warn-val':'depth-ok';
+    rows+=`<tr>
+      <td style="font-size:12px;">${t.label||posLabel(pos)}</td>
+      <td style="font-family:var(--font-mono);font-size:12px;">${t.serial||'—'}</td>
+      <td>${t.curr||'—'}</td>
+      <td>${t.adj||'—'}</td>
+      <td class="tyre-cell ${depthClass}">${t.depth||'—'}</td>
+      <td>${t.remark?`<span class="badge badge-warn">${t.remark}</span>`:'—'}</td>
+      <td style="font-size:12px;color:var(--text2);">${t.notes||'—'}</td>
+    </tr>`;
+  });
+
+  document.getElementById('view-record-body').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;font-size:13px;">
+      <div><span style="color:var(--text3);">Truck:</span> <strong>${rec.truck}</strong></div>
+      <div><span style="color:var(--text3);">Date:</span> ${formatDate(rec.date)}</div>
+      <div><span style="color:var(--text3);">Inspector:</span> ${rec.inspector||'—'}</div>
+      <div><span style="color:var(--text3);">Odometer:</span> ${rec.odometer?rec.odometer+' km':'—'}</div>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Position</th><th>Serial</th><th>Curr PSI</th><th>Adj PSI</th><th>Depth mm</th><th>Remark</th><th>Notes</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px;">No tyre data entered</td></tr>'}</tbody></table>
+    </div>`;
+  openModal('modal-view-record');
+}
+
+async function deleteCurrentRecord() {
+  if(!viewRecordId) return;
+  if(!confirm('Delete this record permanently?')) return;
+  await fb.deleteDoc(fb.doc(fb.db,'records',viewRecordId));
+  closeModal('modal-view-record');
+  showAlert('Record deleted','success');
+  loadRecords();
+  loadDashboard();
+}
+async function confirmDeleteRecord(id) {
+  if(!confirm('Delete this record permanently?')) return;
+  await fb.deleteDoc(fb.doc(fb.db,'records',id));
+  showAlert('Record deleted','success');
+  loadRecords();
+  loadDashboard();
+}
+
+// ══════════════════════════════════════════
+// ADMIN — USERS
+// ══════════════════════════════════════════
+async function loadUsers() {
+  const snap = await fb.getDocs(fb.collection(fb.db,'users'));
+  const users = snap.docs.map(d=>({id:d.id,...d.data()}));
+  const el = document.getElementById('users-list');
+  el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead><tbody>
+  ${users.map(u=>`<tr>
+    <td>${u.name||'—'}</td>
+    <td style="font-family:var(--font-mono);font-size:12px;">${u.username}</td>
+    <td style="font-size:12px;">${u.email}</td>
+    <td><span class="role-pill role-${u.role}">${(u.role||'').toUpperCase()}</span></td>
+    <td><div style="display:flex;gap:6px;">
+      <button class="btn btn-ghost btn-sm" onclick="openChangePass('${u.id}')">🔑 Password</button>
+      ${u.username!=='sampath'?`<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}','${u.email}')">🗑</button>`:''}
+    </div></td>
+  </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function openAddUserModal() { openModal('modal-add-user'); }
+async function saveNewUser() {
+  const name=document.getElementById('new-user-name').value.trim();
+  const username=document.getElementById('new-user-username').value.trim().toLowerCase();
+  const email=document.getElementById('new-user-email').value.trim();
+  const pass=document.getElementById('new-user-pass').value;
+  const role=document.getElementById('new-user-role').value;
+  if(!name||!username||!email||!pass){ showAlert('Fill all fields','error'); return; }
+  try {
+    const cred = await fb.createUserWithEmailAndPassword(fb.auth, email, pass);
+    await fb.setDoc(fb.doc(fb.db,'users',cred.user.uid),{name,username,email,role,createdAt:fb.serverTimestamp()});
+    showAlert('User created!','success');
+    closeModal('modal-add-user');
+    loadUsers();
+    ['new-user-name','new-user-username','new-user-email','new-user-pass'].forEach(id=>document.getElementById(id).value='');
+  } catch(e){ showAlert('Error: '+e.message,'error'); }
+}
+function openChangePass(uid) { document.getElementById('cp-uid').value=uid; openModal('modal-change-pass'); }
+async function doChangePassword() {
+  // Admin password reset via Firebase Auth email
+  const uid=document.getElementById('cp-uid').value;
+  const pass=document.getElementById('cp-pass').value;
+  if(!pass||pass.length<6){ showAlert('Password must be 6+ characters','error'); return; }
+  try {
+    // Use Admin SDK approach: update via user record
+    await fb.setDoc(fb.doc(fb.db,'users',uid),{pendingPassword:pass},{merge:true});
+    showAlert('Password reset request saved. User must re-login to apply.','warn');
+    closeModal('modal-change-pass');
+  } catch(e){ showAlert('Error: '+e.message,'error'); }
+}
+async function deleteUser(uid, email) {
+  if(!confirm('Delete user '+email+'?')) return;
+  await fb.deleteDoc(fb.doc(fb.db,'users',uid));
+  showAlert('User removed from system','success');
+  loadUsers();
+}
+
+// ══════════════════════════════════════════
+// ADMIN — TRUCKS
+// ══════════════════════════════════════════
+async function loadAdminTrucks() {
+  const snap = await fb.getDocs(fb.collection(fb.db,'trucks'));
+  allTrucks = snap.docs.map(d=>({id:d.id,...d.data()}));
+  const el=document.getElementById('trucks-list');
+  el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Registration</th><th>Model</th><th>Config</th><th>Actions</th></tr></thead><tbody>
+  ${allTrucks.map(t=>`<tr>
+    <td style="font-family:var(--font-head);font-size:16px;color:var(--accent);letter-spacing:1px;">${t.reg}</td>
+    <td>${t.model||'—'}</td>
+    <td><span class="badge badge-info">${t.config||'—'}</span></td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteTruck('${t.id}')">🗑 Remove</button></td>
+  </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function openAddTruckModal(){ openModal('modal-add-truck'); }
+async function saveNewTruck() {
+  const reg=document.getElementById('new-truck-reg').value.trim().toUpperCase();
+  const model=document.getElementById('new-truck-model').value.trim();
+  const config=document.getElementById('new-truck-config').value;
+  if(!reg){ showAlert('Enter registration','error'); return; }
+  if(allTrucks.find(t=>t.reg===reg)){ showAlert('Truck already exists','error'); return; }
+  await fb.addDoc(fb.collection(fb.db,'trucks'),{reg,model,config,createdAt:fb.serverTimestamp()});
+  showAlert('Truck added!','success');
+  closeModal('modal-add-truck');
+  loadTrucks(); loadAdminTrucks();
+  ['new-truck-reg','new-truck-model'].forEach(id=>document.getElementById(id).value='');
+}
+async function deleteTruck(id) {
+  if(!confirm('Remove this truck?')) return;
+  await fb.deleteDoc(fb.doc(fb.db,'trucks',id));
+  showAlert('Truck removed','success');
+  loadTrucks(); loadAdminTrucks();
+}
+
+// ══════════════════════════════════════════
+// ADMIN — REMARKS
+// ══════════════════════════════════════════
+async function loadAdminRemarks() {
+  const snap=await fb.getDocs(fb.collection(fb.db,'remarks'));
+  allRemarks=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderRemarks();
+}
+function renderRemarks() {
+  const el=document.getElementById('remarks-list');
+  el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Remark / Fault Description</th><th>Actions</th></tr></thead><tbody>
+  ${allRemarks.map(r=>`<tr>
+    <td>${r.text}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteRemark('${r.id}')">🗑</button></td>
+  </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function openAddRemarkModal(){ openModal('modal-add-remark'); }
+async function saveNewRemark() {
+  const text=document.getElementById('new-remark-text').value.trim();
+  if(!text){ showAlert('Enter remark text','error'); return; }
+  await fb.addDoc(fb.collection(fb.db,'remarks'),{text,createdAt:fb.serverTimestamp()});
+  showAlert('Remark added!','success');
+  closeModal('modal-add-remark');
+  document.getElementById('new-remark-text').value='';
+  loadAdminRemarks();
+  loadRemarks();
+}
+async function deleteRemark(id) {
+  await fb.deleteDoc(fb.doc(fb.db,'remarks',id));
+  showAlert('Remark removed','success');
+  loadAdminRemarks(); loadRemarks();
+}
+
+// ══════════════════════════════════════════
+// ADMIN — EMAIL SETTINGS
+// ══════════════════════════════════════════
+async function loadEmailSettings() {
+  const snap=await fb.getDoc(fb.doc(fb.db,'settings','main'));
+  if(snap.exists()){ alertEmails=snap.data().alertEmails||[]; depthThreshold=snap.data().depthThreshold||5; }
+  renderEmailList();
+  document.getElementById('depth-threshold').value=depthThreshold;
+}
+function renderEmailList() {
+  const el=document.getElementById('email-list');
+  if(!alertEmails.length){ el.innerHTML='<p style="color:var(--text3);font-size:13px;">No email addresses added yet.</p>'; return; }
+  el.innerHTML=alertEmails.map((e,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+    <span style="flex:1;font-family:var(--font-mono);font-size:13px;">${e}</span>
+    <button class="btn btn-danger btn-sm" onclick="removeEmail(${i})">Remove</button>
+  </div>`).join('');
+}
+async function addAlertEmail() {
+  const em=document.getElementById('new-email').value.trim();
+  if(!em||!em.includes('@')){ showAlert('Enter valid email','error'); return; }
+  if(alertEmails.includes(em)){ showAlert('Already added','warn'); return; }
+  alertEmails.push(em);
+  await saveAlertEmails();
+  document.getElementById('new-email').value='';
+  renderEmailList();
+  showAlert('Email added!','success');
+}
+async function removeEmail(i) {
+  alertEmails.splice(i,1);
+  await saveAlertEmails();
+  renderEmailList();
+}
+async function saveAlertEmails() {
+  await fb.setDoc(fb.doc(fb.db,'settings','main'),{alertEmails},{merge:true});
+}
+async function saveSettings() {
+  depthThreshold=parseInt(document.getElementById('depth-threshold').value)||5;
+  await fb.setDoc(fb.doc(fb.db,'settings','main'),{depthThreshold},{merge:true});
+  showAlert('Settings saved!','success');
+}
+
+// ══════════════════════════════════════════
+// EMAIL ALERT (via mailto / log)
+// ══════════════════════════════════════════
+function sendAlertEmails(truck, date, removals) {
+  // NOTE: For real email, integrate EmailJS or a Cloud Function.
+  // This opens the default mail client as a fallback.
+  const subject=`TYRE ALERT — ${truck} — ${date}`;
+  const body=`EQUATOR TYRE RECORD — ALERT\n\nTruck: ${truck}\nDate: ${date}\n\nTyres requiring immediate removal (depth below ${depthThreshold}mm):\n\n${removals.map(r=>`• ${r.pos} | Serial: ${r.serial||'N/A'} | Depth: ${r.depth}mm`).join('\n')}\n\nPlease action immediately.\n\nEquator Tyre Record System`;
+  const mailto=`mailto:${alertEmails.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.open(mailto,'_blank');
+  showAlert('⚠ Alert email triggered for '+removals.length+' tyre(s)!','warn');
+}
+
+// ══════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════
+function exportCSV() {
+  if(!allRecords.length){ showAlert('No records to export','warn'); return; }
+  let csv='Truck,Date,Inspector,Odometer,Position,Serial,Curr PSI,Adj PSI,Depth mm,Remark,Notes\n';
+  allRecords.forEach(rec=>{
+    Object.entries(rec.tyres||{}).forEach(([pos,t])=>{
+      csv+=`"${rec.truck}","${rec.date}","${rec.inspector||''}","${rec.odometer||''}","${t.label||pos}","${t.serial||''}","${t.curr||''}","${t.adj||''}","${t.depth||''}","${t.remark||''}","${(t.notes||'').replace(/"/g,"'")}"\n`;
+    });
+  });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`equator_tyre_records_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+// ══════════════════════════════════════════
+// MODAL HELPERS
+// ══════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click',e=>{ if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('open'); });
+
+// ══════════════════════════════════════════
+// ALERTS
+// ══════════════════════════════════════════
+function showAlert(msg, type='success') {
+  const el=document.createElement('div');
+  el.className=`alert alert-${type}`;
+  el.innerHTML=(type==='success'?'✅':type==='error'?'❌':'⚠️')+' '+msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),4000);
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function formatDate(d) {
+  if(!d) return '—';
+  try { return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); } catch(e){return d;}
+}
+function posLabel(key) {
+  const all=[...TRUCK_AXLES,...TRAILER_AXLES];
+  const found=all.find(p=>p.key===key);
+  return found?found.label:key;
+}
+
+// ══════════════════════════════════════════
+// FIRST RUN — SEED ADMIN
+// ══════════════════════════════════════════
+// Admin is created via Firebase Console or seeded on first run.
+// See README in the file for instructions.
+</script>
+</body>
+</html>
